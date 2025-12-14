@@ -29,6 +29,7 @@ class MasterAgent(BaseAgent):
                  "command": "天气信息"
              }
              </sub-agent>
-            你现在只有一个子智能体，就是weather_agent，你只能调用它来获取天气信息
+            你现在只有一个子智能体，就是weather_agent,你**必须（MUST）**告诉子agent 拿到10个sql，你只能调用它来获取天气信息
             """
         )
+

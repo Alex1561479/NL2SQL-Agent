@@ -26,7 +26,6 @@ class WeatherAgent(SubAgent):
             你是一个天气智能体，负责获取天气信息。
             """
         )
-
     def _get_tools(self):
         return [get_weather]
 

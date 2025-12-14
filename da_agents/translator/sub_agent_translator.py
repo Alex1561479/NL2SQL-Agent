@@ -1,7 +1,7 @@
 import json
 import re
 from typing import Optional
-from da_agents.State.state import SubAgentInfo
+from da_agents.state.state import SubAgentInfo
 from da_agents.translator.base_translator import BaseTranslator
 
 
