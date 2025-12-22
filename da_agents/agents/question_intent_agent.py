@@ -76,7 +76,7 @@ class IntentAgent(BaseAgent):
             User Query: “帮我查一下过去30天内，北京地区状态为‘已支付’的订单详情，按支付时间倒序排列。”
             Output:
             ```json
-            {
+            {{
                "query_type": "get list/find details",
                "query_indicator": ["order_id", "user_id", "order_amount", "payment_time", "status"],
                "filter_conditions": {
@@ -92,13 +92,13 @@ class IntentAgent(BaseAgent):
                    }
                ],
                "brief_description": "The user wants to retrieve detailed records of paid orders in Beijing from the past month, requiring a list output sorted by time."
-            }
+            }}
             ```
             Example 2:
             User Query: "统计今年每个月各产品分类的总销售额，只看总额超过10万元的分类，结果按金额从高到低显示。"
             Output:
             ```json
-            {
+            {{
                "query_type": "sum/summary",
                "query_indicator": ["product_category", "month", "SUM(sales_amount)"],
                "filter_conditions": {
@@ -113,7 +113,7 @@ class IntentAgent(BaseAgent):
                    }
                ],
                "brief_description": "The user intends to perform a multi-dimensional analysis (time and category) on sales data, with a post-aggregation filter on the total amount."
-            }
+            }}
             ```
             """
         )
@@ -123,13 +123,13 @@ class IntentAgent(BaseAgent):
         """
             node: 智能体节点
         """
-        print(state)
+        # print(state)
         input_messages = list(state.messages)
 
         resp = self.agent.invoke(
             input={"messages": input_messages}
         )
-        intent_str = self.IntenTProcess(resp["messages"][-1].content)
+        intent_str = self.IntentProcess(resp["messages"][-1].content)
 
         update_state: AgentState = {
             "messages": AIMessage(resp["messages"][-1].content),
@@ -139,7 +139,7 @@ class IntentAgent(BaseAgent):
 
         return update_state
 
-    def IntenTProcess(self, unprocessed_intent: str) -> str:
+    def IntentProcess(self, unprocessed_intent: str) -> str:
         # 提取从大括号之间的内容，包括大括号
         return unprocessed_intent.split("```json")[1].split("```")[0].strip()
 
