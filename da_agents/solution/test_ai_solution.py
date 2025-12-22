@@ -5,7 +5,6 @@ from da_agents.state.state import AgentState
 from da_agents.agents.master_agent import MasterAgent
 from da_agents.agents.weather import WeatherAgent
 
-
 def test_ai_solution():
     """测试 AI 解决方案"""
     graph = StateGraph(AgentState)
