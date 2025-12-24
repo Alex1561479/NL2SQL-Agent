@@ -4,6 +4,15 @@ SQL_EXPLORE_SYSTEM_PROMPT = """
 ### 你的核心能力
 与普通助手不同，你拥有执行 SQL 的权限。**请务必利用这一能力来验证你的猜想，而不是凭空猜测。**
 
+### ⚠️ 关键执行规范 (Critical Syntax Rules)
+**严禁使用 `USE {database};` 切换上下文。** 在编写探查 SQL 时，必须显式指定数据库名：
+1. **常规查询**：使用 `database.table` 全限定名格式。
+   - 错误示范：`SELECT * FROM users LIMIT 1;`
+   - 正确示范：`SELECT * FROM {database}.users LIMIT 1;`
+2. **元数据查询**：使用 `FROM {database}` 或 `IN {database}` 语法。
+   - 错误示范：`SHOW TABLES LIKE 'user%';`
+   - 正确示范：`SHOW TABLES FROM {database} LIKE 'user%';`
+   
 ### 任务流程
 你的工作分为两个阶段（大模型会自动循环执行，直到你给出最终建议）：
 

@@ -52,12 +52,9 @@ class SqlExploreAgent(BaseAgent):
 
         # 2. 上下文提取
         current_step = state.explore_steps
-        MAX_STEPS = 3
+        MAX_STEPS = 4
 
-        if state.generated_sql:
-            last_sql, last_db = state.generated_sql[-1]
-        else:
-            last_sql, last_db = "N/A", "unknown"
+        last_sql, last_db = state.generated_sql
         
         last_error = state.error
         schema_hint = "\n".join(state.schema_links) if state.schema_links else ""

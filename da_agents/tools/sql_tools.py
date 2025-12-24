@@ -24,7 +24,12 @@ CONNECTION = _create_connection()
 # --- Shared Logic ---
 
 def raw_execute_sql(sql: str, database: Optional[str] = None) -> Dict[str, Any]:
-    """Execute SQL internally and return structured dict."""
+    """
+    Execute SQL internally and return structured dict.
+    STRICT READ-ONLY MODE: 
+    1. Checks allowed keywords.
+    2. Errors out if execution returns no result set (implies modification).
+    """
     result: Dict[str, Any] = {
         "sql": sql,
         "result": None,
@@ -33,6 +38,23 @@ def raw_execute_sql(sql: str, database: Optional[str] = None) -> Dict[str, Any]:
 
     if CONNECTION is None:
         result["error"] = "connect_error: connection not initialized"
+        return result
+
+    # -----------------------------------------------------------
+    # [Layer 1] 关键词白名单检查
+    # -----------------------------------------------------------
+    trimmed_sql = sql.strip()
+    if not trimmed_sql:
+        result["error"] = "input_error: empty sql"
+        return result
+
+    first_word = trimmed_sql.split()[0].upper()
+    
+    # 允许的只读命令白名单
+    ALLOWED_COMMANDS = {"SELECT", "SHOW", "DESCRIBE", "EXPLAIN", "WITH"}
+
+    if first_word not in ALLOWED_COMMANDS:
+        result["error"] = f"security_error: Only READ-ONLY queries are allowed. Forbidden command: '{first_word}'"
         return result
 
     try:
@@ -44,18 +66,29 @@ def raw_execute_sql(sql: str, database: Optional[str] = None) -> Dict[str, Any]:
             
             cursor.execute(sql)
             
+            # -----------------------------------------------------------
+            # [Layer 2] 执行结果检查
+            # -----------------------------------------------------------
+            # cursor.description 存在意味着这是一个返回数据的查询 (SELECT/SHOW)
             if cursor.description:
                 rows = cast(List[Dict[str, Any]], cursor.fetchall())
                 result["result"] = rows
             else:
-                CONNECTION.commit()
-                result["result"] = {"affected_rows": cursor.rowcount}
+                # cursor.description 为 None，意味着没有返回结果集
+                # 这通常代表执行了 UPDATE, INSERT, DELETE, SET 等非查询语句
+                # 不允许修改表内容
+                
+                error_msg = (
+                    "security_error: The executed SQL did not return a result set. "
+                    "This implies a modification or non-query statement, which is strictly FORBIDDEN in read-only mode."
+                )
+                result["error"] = error_msg
+                result["result"] = None 
                 
     except Exception as exc:
         result["error"] = f"execute_error: {exc}"
         
     return result
-
 # --- Tools Definition ---
 
 @tool(description="执行SQL语句,并返回执行结果，可指定数据库")

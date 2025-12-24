@@ -29,6 +29,8 @@ class SqlGeneratorAgent(BaseAgent):
             schema_links=schema_hint,
             user_intent=state.user_intent,
             subtasks="",
+            last_sql=state.generated_sql,
+            last_error=state.error,
             opt_guidance=state.exploration_report
         )
 
@@ -75,7 +77,7 @@ class SqlGeneratorAgent(BaseAgent):
             # Pydantic 模式下如果这些字段不需要改变，其实可以不返回，LangGraph 会自动合并
             # 但为了明确性，显式返回也没问题
             # "schema_links": state.schema_links, 
-            "generated_sql": [(generated_sql, target_db)], 
+            "generated_sql": (generated_sql, target_db), 
             # "retry_count": state.retry_count,
             # "exploration_report": state.exploration_report 
         }

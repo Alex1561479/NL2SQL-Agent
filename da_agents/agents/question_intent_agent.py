@@ -45,8 +45,24 @@ class IntentAgent(BaseAgent):
         return update_state
 
     def IntentProcess(self, unprocessed_intent: str) -> str:
-        # 提取从大括号之间的内容，包括大括号
-        return unprocessed_intent.split("```json")[1].split("```")[0].strip()
+        # 打印原始响应以供调试
+        print("Raw Intent Response:\n", unprocessed_intent)
+        
+        # 1. 情况一：标准的 ```json 包裹
+        if "```json" in unprocessed_intent:
+            return unprocessed_intent.split("```json")[1].split("```")[0].strip()
+        
+        # 2. 情况二：没有 json 标识，只有 ``` 包裹
+        elif "```" in unprocessed_intent:
+            # 这种情况下，内容通常在第一个 ``` 和最后一个 ``` 之间
+            # 使用切片跳过第一个 ``` (长度3)
+            content = unprocessed_intent.split("```", 1)[1]
+            # 再去掉结尾的 ``` (如果有的话)
+            return content.split("```")[0].strip()
+            
+        # 3. 情况三：没有任何代码块标记，直接就是纯文本
+        else:
+            return unprocessed_intent.strip()
 
 
 if __name__ == "__main__":

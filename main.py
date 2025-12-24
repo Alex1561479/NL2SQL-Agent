@@ -52,13 +52,15 @@ def run_agent(user_query: str, schema_links: list[str] | None = None):
 	sql_initial_state = {
 		"messages": [HumanMessage(content=user_query)],
 		"schema_links": schema_links,
-		"generated_sql": [],
-		"exploration_report": None,
+		"generated_sql": None,
+		"sql_result": None,
+		"exploration_report": "",
 		"exploration_history": [],
 		"retry_count": 0,
 		"explore_steps": 0,
 		"error": None,
 		"user_intent": user_intent,
+		"user_query": user_query
 	}
 
 	sql_state = sql_graph.invoke(sql_initial_state)
@@ -66,7 +68,7 @@ def run_agent(user_query: str, schema_links: list[str] | None = None):
 
 
 if __name__ == "__main__":
-	demo_query = "找出目标收益率超过10%的组合"
+	demo_query = "按部门统计客户经理数量"
 	intent, sql_state = run_agent(demo_query)
 
 	print("最终意图:\n", intent)

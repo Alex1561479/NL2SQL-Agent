@@ -13,6 +13,7 @@ from langchain_core.messages import ToolMessage
 from da_agents.state.sql_gen_state import SqlGenState, ExplorationLog
 from ..agents.sql_explore_agent import SqlExploreAgent
 from ..agents.sql_generator_agent import SqlGeneratorAgent
+from ..agents.answer_agent import AnswerAgent
 from da_agents.tools.sql_tools import raw_execute_sql, execute_sql_tool, get_table_schema_info
 
 # --- 1. 构建探索子图 (ReAct Explorer Subgraph) ---
@@ -91,7 +92,6 @@ def build_exploration_subgraph(llm):
                     "database": str(target_db),        # 确保 str
                     "result": str(display_result),     # 确保 str (含错误信息)
                     "tool_name": str(tool_name),       # 确保 str
-                    "full_result": None                # 可选字段
                 }
                 
                 # 去重
@@ -154,6 +154,7 @@ def build_sql_gen_subgraph(
 
     # 初始化 Agent
     sql_generator = SqlGeneratorAgent(llm)
+    answer_agent = AnswerAgent(llm)
     
     # 初始化探索子图
     exploration_subgraph = build_exploration_subgraph(llm)
@@ -166,62 +167,84 @@ def build_sql_gen_subgraph(
     def execute_and_validate(state: SqlGenState) -> dict:
         """执行 SQL 并验证结果，适配新的 [(sql, db)] 格式"""
         
-        # 获取最新的一条 SQL
+        # 0. 初始检查：是否有 SQL 可执行
         if not state.generated_sql or len(state.generated_sql) == 0:
-                return {
+            return {
                 "messages": [AIMessage(content="未生成 SQL，无法执行")],
-                "error": "未生成 SQL", # 更新 state.error
+                "error": "未生成 SQL",  # str
+                "sql_result": None,     # None
             }
 
-        sql_text, db_name = state.generated_sql[-1]
+        sql_text, db_name = state.generated_sql
 
         try:
-            # --- [DEBUG LOG START] 打印即将执行的 SQL ---
+            # --- [DEBUG LOG START] ---
             print("\n" + "="*40 + " [EXECUTE SQL] " + "="*40)
             print(f"Target DB : {db_name}")
             print(f"SQL Script: {sql_text}")
             print("-" * 95)
             # --- [DEBUG LOG END] ---
 
-            # 调用工具函数执行 (注意：这里直接调用 python 函数，而不是 ToolNode)
-            # 假设 execute_sql 返回结构: {"result": ..., "error": ...}
             exec_result = raw_execute_sql(sql=sql_text, database=db_name)
             
-            # --- [DEBUG LOG START] 打印执行结果 ---
-            print(f"Raw Result: {exec_result}")
+            # --- [DEBUG LOG START] ---
+            print(f"Raw Result (Status): {'Success' if not exec_result.get('error') else 'Failed'}")
             print("="*95 + "\n")
             # --- [DEBUG LOG END] ---
 
+            # ===========================================================
+            # 1. 优先检查错误 
+            # ===========================================================
             if exec_result.get("error"):
-                raise Exception(exec_result["error"])
+                # 如果底层执行报错，直接返回错误信息
+                return {
+                    "messages": [AIMessage(content=f"SQL 执行错误: {exec_result['error']}")],
+                    "error": str(exec_result["error"]), # str
+                    "sql_result": None,                 # None (无有效结果)
+                }
             
+            # ===========================================================
+            # 2. 处理结果数据
+            # ===========================================================
             rows = exec_result.get("result")
             
             # 检查空结果
-            if not rows or rows == [] or rows == "[]":
+            if not rows or rows == []:
                 error_msg = (
                     "Execution successful but returned NO data. Possible reasons: "
                     "incorrect filter values, case sensitivity, or empty table."
                 )
-                
                 return {
                     "messages": [AIMessage(content=f"SQL 执行成功但无数据: {sql_text}")],
-                    "error": error_msg,
+                    "error": error_msg,  # str (视为逻辑错误/提示)
+                    "sql_result": None,  # None (无数据)
                 }
 
-            # 成功
+            # 3. 截断逻辑 (LIMIT 80)
+            final_rows = rows
+            suffix = ""
+            LIMIT = 80
+
+            if isinstance(rows, list) and len(rows) > LIMIT:
+                final_rows = rows[:LIMIT]  # 真正截断数据
+                suffix = " (已截断)"       # 后缀提示
+
+            # 4. 成功返回
+            # 结果转为字符串 (req: sql_result为str)
+            result_as_str = str(final_rows)
+            
             return {
-                "messages": [AIMessage(content=f"SQL 执行成功且获取到结果:\n{rows}")],
-                "error": None, # 清除错误
+                "messages": [AIMessage(content=f"SQL 执行成功且获取到结果:\n{result_as_str}{suffix}")],
+                "sql_result": result_as_str, # str (有结果)
+                "error": None,               # None (无错误)
             }
 
         except Exception as exc:
-            # 捕获异常时也打印一下
             print(f"Execution Failed: {str(exc)}\n")
-            
             return {
-                "messages": [AIMessage(content=f"SQL 执行错误: {exc}")],
-                "error": str(exc),
+                "messages": [AIMessage(content=f"SQL 执行异常: {exc}")],
+                "error": str(exc),   # str
+                "sql_result": None,  # None (异常无结果)
             }
 
     def run_exploration_subgraph(state: SqlGenState) -> dict:
@@ -250,7 +273,18 @@ def build_sql_gen_subgraph(
                 return "explore_db"
             else:
                 return END # 超过重试次数，放弃
-        return END # 执行成功，结束
+        return "answer" # 执行成功，生成自然语言回答
+
+
+    def generate_answer(state: SqlGenState) -> dict:
+        """调用 AnswerAgent，将 SQL 执行结果转为自然语言。"""
+        try:
+            answer = answer_agent.answer(state)
+        except Exception as exc:
+            answer = f"回答生成失败: {exc}"
+        return {
+            "messages": [AIMessage(content=answer)]
+        }
 
     # --- 构建主图 ---
     
@@ -259,6 +293,7 @@ def build_sql_gen_subgraph(
     graph.add_node("generate_sql", generate_sql)
     graph.add_node("execute_and_validate", execute_and_validate)
     graph.add_node("explore_db", run_exploration_subgraph) 
+    graph.add_node("answer", generate_answer)
 
     graph.add_edge(START, "generate_sql")
     graph.add_edge("generate_sql", "execute_and_validate")
@@ -268,11 +303,14 @@ def build_sql_gen_subgraph(
         route_after_execute,
         {
             "explore_db": "explore_db",
-            END: END
+            "answer": "answer"
         },
     )
     
     # 探索完后，携带 exploration_report 回到生成器重新尝试
     graph.add_edge("explore_db", "generate_sql")
+
+    # 成功路径：生成自然语言答案后结束
+    graph.add_edge("answer", END)
 
     return graph.compile()
