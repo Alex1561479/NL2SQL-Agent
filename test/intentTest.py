@@ -4,7 +4,7 @@ from langchain.messages import HumanMessage
 
 from da_agents.agents.question_intent_agent import IntentAgent
 from da_agents.agents.intent_picker_agent import IntentPickerAgent
-from da_agents.State.state import AgentState
+from da_agents.state.state import AgentState
 
 graph = StateGraph(AgentState)
 
@@ -37,6 +37,4 @@ resp = s.invoke(
 )
 
 print(resp["query_intents"][-1])
-# for intent in resp["query_intents"]:
-#     print(intent)
 

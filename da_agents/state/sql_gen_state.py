@@ -1,0 +1,38 @@
+"""生成sql部分子图的状态"""
+from typing import List, Optional, Tuple, Any, Annotated
+from langchain_core.messages import BaseMessage
+from langgraph.graph.message import add_messages
+from pydantic import BaseModel
+
+class ExplorationLog(BaseModel):
+    sql: str              # 执行的 SQL 语句 (或工具调用的等价描述)
+    database: str         # 目标数据库
+    result: str           # 工具返回的结果 (截断后的字符串，用于Prompt)
+    full_result: Any      # (可选) 完整结果，如果需要后续程序处理
+    tool_name: str        # 调用的工具名称
+
+
+class SqlGenState(BaseModel):
+    messages: Annotated[list[BaseMessage], add_messages]
+    schema_links: List[str]
+
+    # 存储生成的SQL列表：[(sql, db_name)]
+    generated_sql: List[Tuple[str, str]]
+
+    # 存储最终的修正指导
+    exploration_report: Optional[str]
+
+    # 探索历史
+    exploration_history: List[ExplorationLog]
+
+    # SQL 生成器的重试次数 (外部循环)
+    retry_count: int
+
+    # 探索/验证的步数 (内部子图循环)
+    explore_steps: int 
+
+    # 错误信息
+    error: Optional[str]
+
+    # 用户意图 
+    user_intent: Optional[str]

@@ -1,77 +1,24 @@
 from typing import override
 
 from langchain_openai import ChatOpenAI
-from da_agents.State.state import AgentState
+from da_agents.state.state import AgentState
 from da_agents.agents.base_agent import BaseAgent
+from ..prompts.intent_picker_prompt import INTENT_PICKER_PROMPT
 class IntentPickerAgent(BaseAgent):
     """从多个智能体提取的意图中选择一个意图"""
     def __init__(self):
-        gemini_api_key = "AIzaSyCUdQ9vzxNYP_qMJZ8gT2HDkgJb0CkKQhk"
+        deepseek_api_key = "sk-14090e8029614d0bbfe8c3c9a39f2cac"
         model = ChatOpenAI(
-                api_key=gemini_api_key,
-                model="gemini-2.5-flash",
-                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-                # base_url="https://api.deepseek.com",
+                api_key=deepseek_api_key,
+                model="deepseek-chat",
+                base_url="https://api.deepseek.com",
                 temperature=0.7
             )
         super().__init__(
             model=model,
             name="intent_picker_agent",
             saver=None,
-            system_prompt="""
-            Role: Intent Selection Arbiter (SQL Generation Pipeline)
-
-            Context: You are a critical decision-making node within a Multi-Agent System designed to **translate natural language queries into standardized SQL statements**. You sit downstream of multiple Intent Extraction Agents. These agents parse user NL input into structured, formatted intent representations.
-            
-            Objective: Your task is to evaluate and compare the candidate formatted intents provided by the upstream agents and select the single most accurate one that aligns perfectly with the user’s original natural language requirement.
-            
-            Input format:
-            You will receive input containing a User Query and multiple candidate intents (Intent 1, Intent 2, ... Intent N). Each intent represents a structured interpretation of the user's goal. Example format:
-            ```json
-            {
-                "question" : "User Query",
-                "Intent1" : {{
-                    "query_type": "The business action of the query, such as: summary, sum, count, average, find details, get list, analyze trends, find maximum/minimum values, etc.",
-                    "query_indicator": ["Fields that need to be returned or calculated, such as the number of registered people, order amount"],
-                    "filter_conditions": {{
-                        "Field 1": "Condition 1",
-                        "Field 2": "Condition 2"
-                    }},
-                    "aggregation_dimension": ["Which fields to group by, such as month, user ID"],
-                    "sort_method": [
-                        {{
-                        "sort_field": "Fields to be sorted",
-                        "sort_order": "asc/desc"
-                        }}
-                    ],
-                    "brief_description": "Briefly describe the analysis process"
-                }}
-            }
-            ```
-            
-            Output format:
-            ```json
-            {
-                "Intent" : {{
-                    "query_type": "The business action of the query, such as: summary, sum, count, average, find details, get list, analyze trends, find maximum/minimum values, etc.",
-                    "query_indicator": ["Fields that need to be returned or calculated, such as the number of registered people, order amount"],
-                    "filter_conditions": {{
-                        "Field 1": "Condition 1",
-                        "Field 2": "Condition 2"
-                    }},
-                    "aggregation_dimension": ["Which fields to group by, such as month, user ID"],
-                    "sort_method": [
-                        {{
-                        "sort_field": "Fields to be sorted",
-                        "sort_order": "asc/desc"
-                        }}
-                    ],
-                    "brief_description": "Briefly describe the analysis process"
-                }},
-                "brief_description" : "Briefly describe the reasons for the selection"
-            }
-            ```
-            """
+            system_prompt=INTENT_PICKER_PROMPT
         )
 
     @override
@@ -85,7 +32,6 @@ class IntentPickerAgent(BaseAgent):
         )
         processed_intent = self.intent_process(resp["messages"][-1].content)
         update_state: AgentState = {
-            "messages": resp["messages"][-1:],
             "query_intents": [processed_intent]
         }
         return update_state
