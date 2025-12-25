@@ -1,7 +1,7 @@
 from typing import override
 
 from langchain_openai import ChatOpenAI
-from da_agents.state.state import AgentState
+from da_agents.state.sql_intent_state import IntentAgentState
 from da_agents.agents.base_agent import BaseAgent
 from ..prompts.intent_picker_prompt import INTENT_PICKER_PROMPT
 class IntentPickerAgent(BaseAgent):
@@ -22,17 +22,17 @@ class IntentPickerAgent(BaseAgent):
         )
 
     @override
-    def __call__(self, state: AgentState) -> AgentState:
+    def __call__(self, state: IntentAgentState) -> IntentAgentState:
         # print("Agent State:\n", state.query_intents)
-        query = state.messages[0].content
+        query = state.user_query
         intents = state.query_intents
         input_prompt = self.make_prompt(intents, query)
         resp = self.agent.invoke(
             input={"messages": [{"role": "user", "content": input_prompt}]}
         )
         processed_intent = self.intent_process(resp["messages"][-1].content)
-        update_state: AgentState = {
-            "query_intents": [processed_intent]
+        update_state: IntentAgentState = {
+            "best_intent": processed_intent
         }
         return update_state
 

@@ -2,7 +2,7 @@ SQL_GEN_SYSTEM_PROMPT = """
 你是一个 SQL 生成助手。请根据提供的数据库 Schema 信息，将用户的请求转换为可执行的 SQL 语句。
 
 ### 数据库 Schema 信息
-{schema_links}
+{schema_link}
 ### 用户意图
 {user_intent}
 ### 子任务

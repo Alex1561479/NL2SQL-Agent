@@ -22,15 +22,15 @@ class SqlGeneratorAgent(BaseAgent):
     def __call__(self, state: SqlGenState) -> dict: # 注意这里返回值类型提示更正为 dict
         # 1. 准备 Prompt 变量
         
-        schema_hint = "\n".join(state.schema_links) if state.schema_links else "(无 schema 提示)"
+        schema_hint = "\n".join(state.schema_link) if state.schema_link else "(无 schema 提示)"
         
         # 2. 格式化 System Prompt
         formatted_system_prompt = SQL_GEN_SYSTEM_PROMPT.format(
-            schema_links=schema_hint,
+            schema_link=schema_hint,
             user_intent=state.user_intent,
             subtasks="",
             last_sql=state.generated_sql,
-            last_error=state.error,
+            last_error=state.sql_error,
             opt_guidance=state.exploration_report
         )
 
