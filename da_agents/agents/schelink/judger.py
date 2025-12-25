@@ -17,6 +17,7 @@ import json
 import re
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
+from ...db_config import *
 
 # 动态添加项目根目录到 sys.path，确保可以导入 mschema 和 test 模块
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -54,7 +55,7 @@ def generate_candidates(state: SchemalinkState) -> SchemalinkState:
     """
     intent_info = state["intent_info"]
     user_query = state["user_query"]
-    schema_info = get_mschema(db_user_name="root",db_pwd="123456",db_host="localhost", db_name="financial_asset_management")
+    schema_info = get_mschema(db_user_name=DB_USER, db_pwd=DB_PWD, db_host=DB_HOST, db_name=DB_NAME, port=DB_PORT)
     prompt = generate_prompt(schema_info, intent_info, user_query)
     print(f"\n[Node: Generate] Generating candidates with prompt length: {len(prompt)}...")
     
