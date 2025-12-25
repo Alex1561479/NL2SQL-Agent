@@ -56,8 +56,8 @@ class SqlExploreAgent(BaseAgent):
 
         last_sql, last_db = state.generated_sql
         
-        last_error = state.error
-        schema_hint = "\n".join(state.schema_links) if state.schema_links else ""
+        last_error = state.sql_error
+        schema_hint = "\n".join(state.schema_link) if state.schema_link else ""
 
         
         formatted_system_prompt = SQL_EXPLORE_SYSTEM_PROMPT.format(
