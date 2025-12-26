@@ -1,0 +1,45 @@
+from datetime import datetime
+
+from ....state.state import SqlGlobalState
+from ....state.sql_graph_state import GraphState
+from .build_visualization_graph import build_visualization_graph
+
+
+def get_visualization(state: SqlGlobalState) -> SqlGlobalState:
+    """
+    函数名称: get_visualization
+    函数作用:
+        根据用户查询，查询结果和查询回答生成可视化图片
+
+    参数:
+        SqlGlobalState: sql模块全局状态，包含用户查询 state["user_query"]。
+    返回:
+        str: 图片的保存路径
+    """
+
+    # 1. 准备子图输入状态 SqlGlobalState -> GraphState
+    # 生成本次运行run id
+    run_id = datetime.now().strftime("%Y%m%d%H%M%S")
+    initial_state: GraphState = {
+        "user_query": state.user_query,
+        "sql_result": state.sql_result,
+        "nl_answer": state.human_answer,
+        "retry_count": 0,
+        "run_id": run_id,
+        "visualization_plan": None,
+        "python_code": None,
+        "image_path": None,
+        "execution_status": None
+    }
+
+    # 2. 构建执行子图
+    visualization_subgraph = build_visualization_graph()
+    result_state: GraphState = visualization_subgraph.invoke(input=initial_state)
+
+    # 3. 处理新的全局状态
+    new_state: SqlGlobalState = {
+        "visualization_path": result_state["image_path"]
+    }
+
+    return new_state
+
