@@ -3,21 +3,21 @@ import pymysql
 import os
 import pandas as pd
 from typing import Any, Dict, List, Optional, cast
-
+from ..db_config import *
 # --- Database Connection ---
 
 def _create_connection() -> Optional[pymysql.connections.Connection]:
     try:
         return pymysql.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            port=int(os.getenv("DB_PORT", "3306")),
-            user=os.getenv("DB_USER", "root"),
-            password=os.getenv("DB_PASSWORD", "123456"),
+            host=DB_HOST,
+            port=int(DB_PORT),
+            user=DB_USER,
+            password=DB_PWD,
             charset=os.getenv("DB_CHARSET", "utf8mb4"),
             cursorclass=pymysql.cursors.DictCursor,
         )
     except Exception:
-        return None
+        raise ConnectionError(f"无法连接到数据库: {DB_HOST}:{DB_PORT}。错误详情: {Exception}")
 
 CONNECTION = _create_connection()
 

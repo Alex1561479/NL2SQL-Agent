@@ -1,0 +1,5 @@
+DB_NAME = "financial_asset_management"
+DB_USER = "root"
+DB_PWD = "liu7825713"
+DB_HOST = "localhost"
+DB_PORT = "3306"

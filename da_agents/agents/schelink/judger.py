@@ -17,6 +17,7 @@ import json
 import re
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
+from ...db_config import *
 
 # 动态添加项目根目录到 sys.path，确保可以导入 mschema 和 test 模块
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -40,7 +41,7 @@ model_gen_3 = ChatOpenAI(api_key=API_KEY, base_url=BASE_URL, model="deepseek-cha
 
 # Judge: 使用 deepseek-reasoner (R1)
 # 作为一个强推理模型，用于从候选中评估出最佳答案
-model_judge = ChatOpenAI(api_key=API_KEY, base_url=BASE_URL, model="deepseek-reasoner", temperature=0.0)
+model_judge = ChatOpenAI(api_key=API_KEY, base_url=BASE_URL, model="deepseek-chat", temperature=0.0)
 
 
 def generate_candidates(state: SchemalinkState) -> SchemalinkState:
@@ -54,7 +55,7 @@ def generate_candidates(state: SchemalinkState) -> SchemalinkState:
     """
     intent_info = state["intent_info"]
     user_query = state["user_query"]
-    schema_info = get_mschema(db_user_name="root",db_pwd="123456",db_host="localhost", db_name="financial_asset_management")
+    schema_info = get_mschema(db_user_name=DB_USER, db_pwd=DB_PWD, db_host=DB_HOST, db_name=DB_NAME, port=DB_PORT)
     prompt = generate_prompt(schema_info, intent_info, user_query)
     print(f"\n[Node: Generate] Generating candidates with prompt length: {len(prompt)}...")
     
@@ -124,7 +125,7 @@ def judge_best(state: SchemalinkState) -> SchemalinkState:
         
         # DeepSeek Reasoner (R1) 可能会输出 <think> 标签，需要清洗
         # 移除 <think>...</think> 部分
-        content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL)
+        # content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL)
         
         # 提取 JSON 部分
         json_match = re.search(r"\{.*\}", content, re.DOTALL)
