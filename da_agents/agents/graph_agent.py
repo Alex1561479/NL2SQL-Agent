@@ -57,7 +57,7 @@ class PlanAgent(BaseAgent):
             input={"messages": [{"role": "user", "content": input_prompt}]}
         )
 
-        return {"visualization_plan": res.content}
+        return {"visualization_plan": res["messages"][-1].content}
 
 
 class CoderAgent(BaseAgent):
@@ -119,7 +119,7 @@ class CoderAgent(BaseAgent):
             input={"messages": [{"role": "user", "content": input_prompt}]}
         )
 
-        code = extract_code(res.content)
+        code = extract_code(res["messages"][-1].content)
         return {"python_code": code, "image_path": target_path}
 
 
@@ -161,7 +161,7 @@ class DebuggerAgent(BaseAgent):
             """
 
         res = self.agent.invoke(prompt)
-        fixed_code = extract_code(res.content)
+        fixed_code = extract_code(res["messages"][-1].content)
 
         return {
             "python_code": fixed_code,

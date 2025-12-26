@@ -3,7 +3,7 @@ import re
 import subprocess
 import sys
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph, END, START
 
 from ....agents.graph_agent import PlanAgent, CoderAgent, DebuggerAgent
 from ....state.sql_graph_state import GraphState
@@ -86,6 +86,16 @@ def router(state: GraphState):
     return "abort"
 
 
+def guard_router(state: GraphState):
+    """
+    检查sql生成是否出错
+    """
+    if state['sql_result_error'] == None:
+        return "correct"
+    else:
+        return "error"
+
+
 def build_visualization_graph():
     workflow = StateGraph(GraphState)
 
@@ -94,7 +104,7 @@ def build_visualization_graph():
     workflow.add_node("executor", executor_agent)
     workflow.add_node("debugger", debug_agent)
 
-    workflow.set_entry_point("planner")
+    workflow.add_conditional_edges(START, guard_router, {"correct": "planner", "error": END})
     workflow.add_edge("planner", "coder")
     workflow.add_edge("coder", "executor")
     workflow.add_edge("debugger", "executor")

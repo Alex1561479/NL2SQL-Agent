@@ -13,3 +13,4 @@ class GraphState(TypedDict):
     image_path: str | None
     execution_status: str | None
     run_id: int
+    sql_result_error: str | None

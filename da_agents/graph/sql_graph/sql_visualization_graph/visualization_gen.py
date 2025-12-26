@@ -14,7 +14,7 @@ def get_visualization(state: SqlGlobalState) -> SqlGlobalState:
     参数:
         SqlGlobalState: sql模块全局状态，包含用户查询 state["user_query"]。
     返回:
-        str: 图片的保存路径
+        str: 图片的保存路径，若没有生成图片，返回None
     """
 
     # 1. 准备子图输入状态 SqlGlobalState -> GraphState
@@ -26,6 +26,7 @@ def get_visualization(state: SqlGlobalState) -> SqlGlobalState:
         "nl_answer": state.human_answer,
         "retry_count": 0,
         "run_id": run_id,
+        "sql_result_error": state.sql_result_error,
         "visualization_plan": None,
         "python_code": None,
         "image_path": None,
@@ -36,10 +37,15 @@ def get_visualization(state: SqlGlobalState) -> SqlGlobalState:
     visualization_subgraph = build_visualization_graph()
     result_state: GraphState = visualization_subgraph.invoke(input=initial_state)
 
-    # 3. 处理新的全局状态
-    new_state: SqlGlobalState = {
-        "visualization_path": result_state["image_path"]
-    }
+    # 3. 返回
+    if result_state['execution_status'] == "Success":
+        new_state: SqlGlobalState = {
+            "visualization_path": result_state["image_path"]
+        }
+    else:
+        new_state: SqlGlobalState = {
+            "visualization_path": None
+        }
 
     return new_state
 
