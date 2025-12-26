@@ -264,8 +264,6 @@ def build_sql_gen_subgraph(
         if state.sql_error:
             if state.retry_count <=3:
                 return "explore_db"
-            else:
-                return END # 超过重试次数，放弃
         return "answer" # 执行成功，生成自然语言回答
 
 

@@ -20,6 +20,15 @@ def build_sql_graph():
     return graph.compile()
 
 
+def get_sql_graph(checkpointer=None):
+    graph = StateGraph(SqlGlobalState)
+    graph.add_node("intent_analysis", get_intent_analysis)
+    graph.add_node("schemalink_generation", get_schemalink)
+    graph.add_node("sql_generation", sql_gen)
 
-
-
+    graph.set_entry_point("intent_analysis")
+    graph.add_edge("intent_analysis", "schemalink_generation")
+    graph.add_edge("schemalink_generation", "sql_generation")
+    graph.add_edge("sql_generation", END)
+    
+    return graph.compile(checkpointer=checkpointer)
