@@ -274,12 +274,13 @@ def build_sql_gen_subgraph(
         try:
             answer = answer_agent.answer(state)
         except Exception as exc:
+            print(f"Answer Generation Failed: {str(exc)}\n")
             answer_error = f"回答生成失败: {exc}"
-
+        print(f"--- [Final Answer] {answer} ---")
         return {
             "messages": [AIMessage(content=answer)],
             "human_answer_error": answer_error ,
-            "answer": answer    
+            "human_answer": answer    
         }
 
     # --- 构建主图 ---

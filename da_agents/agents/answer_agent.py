@@ -30,6 +30,8 @@ class AnswerAgent:
 
         # 4. 调用 LLM
         resp = self.llm.invoke([HumanMessage(content=formatted_prompt)])
+
+        print(f"--- [AnswerAgent] LLM Response: {resp.content.strip()} ---")
         
         return resp.content.strip()
 

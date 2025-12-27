@@ -25,4 +25,9 @@ class SqlGlobalState(BaseModel):
     human_answer_error: str | None
     query_intent: str | None
     schema_link: str | None
-    visualization_path: str | None
+    visualization_path: str | None = None
+    need_visualization: bool | None
+    need_report: bool | None
+    final_report_md: str | None = None
+    report_pdf_path: str | None = None
+    report_error: str | None = None

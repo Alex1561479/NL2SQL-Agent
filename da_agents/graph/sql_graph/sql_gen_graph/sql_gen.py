@@ -37,8 +37,7 @@ def sql_gen(state: SqlGlobalState):
 		"user_query": state.user_query
 	}
 
-
-    #调用预编译好的子图 
+ 
     sub_output = sql_gen_subgraph.invoke(sql_gen_initial_state)
     
     return {

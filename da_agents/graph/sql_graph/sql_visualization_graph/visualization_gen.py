@@ -14,8 +14,13 @@ def get_visualization(state: SqlGlobalState) -> SqlGlobalState:
     参数:
         SqlGlobalState: sql模块全局状态，包含用户查询 state["user_query"]。
     返回:
-        str: 图片的保存路径，若没有生成图片，返回None
+        SqlGlobalState 部分更新: 包含 visualization_path
     """
+    print("\n--- [Visualization Generation] Starting Visualization Generation ---")
+    # 如果不需要生成图片，直接跳过
+    if not getattr(state, "need_visualization", None):
+        print("\nℹ️ [Visualization] need_visualization 为 False，跳过可视化生成")
+        return {"visualization_path": None}
 
     # 1. 准备子图输入状态 SqlGlobalState -> GraphState
     # 生成本次运行run id

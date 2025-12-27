@@ -2,7 +2,7 @@ from typing import override
 
 from langchain_core.messages import AIMessage, HumanMessage
 
-from da_agents.state.state import AgentState
+from da_agents.state.sql_intent_state import IntentAgentState
 from da_agents.agents.base_agent import BaseAgent
 from langchain_openai import ChatOpenAI
 from ..prompts.question_intent_prompt import QUESTION_INTENT_PROMPT
@@ -25,19 +25,19 @@ class IntentAgent(BaseAgent):
         )
 
     @override
-    def __call__(self, state: AgentState) -> AgentState:
+    def __call__(self, state: IntentAgentState) -> IntentAgentState:
         """
             node: 智能体节点
         """
         # print(state)
-        input_messages = list(state.messages)
+        input_messages = state.user_query
 
         resp = self.agent.invoke(
             input={"messages": input_messages}
         )
         intent_str = self.IntentProcess(resp["messages"][-1].content)
 
-        update_state: AgentState = {
+        update_state: IntentAgentState = {
             "query_intents": [intent_str]
         }
         # print(self.name, "\n", intent_str, "\n\n")
@@ -68,7 +68,7 @@ class IntentAgent(BaseAgent):
 if __name__ == "__main__":
     agent = IntentAgent("1")
     test_message = HumanMessage("请找出成绩最高的8名学生")
-    test_state: AgentState
+    test_state: IntentAgentState
 
     resp_state = agent(test_state)
     print(resp_state.query_intents[0])

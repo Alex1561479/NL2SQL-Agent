@@ -6,9 +6,9 @@ from typing import override
 from langchain_openai import ChatOpenAI
 from da_agents.state.sql_graph_state import GraphState
 from da_agents.agents.base_agent import BaseAgent
+from ..save_config import GRAPH_SAVE_DIR
+IMG_SAVE_DIR = GRAPH_SAVE_DIR
 
-IMG_SAVE_DIR = "./vis_outputs"
-TEMP_DIR = "./temp_run_files"
 
 class PlanAgent(BaseAgent):
     def __init__(self, temperature):
