@@ -1,7 +1,8 @@
 import os
 import json
 from typing import Callable, List, Tuple
-
+import datetime
+from decimal import Decimal
 from langchain_core.messages import AIMessage
 from langchain_openai import ChatOpenAI
 from langgraph.constants import START, END
@@ -135,6 +136,12 @@ def build_exploration_subgraph(llm):
 
     return workflow.compile()
 
+def sql_result_serializer(obj):
+    if isinstance(obj, (datetime.date, datetime.datetime)):
+        return obj.isoformat()  # 转为 "YYYY-MM-DD..." 字符串
+    if isinstance(obj, Decimal):
+        return float(obj)       # 或者 return str(obj) 如果需要保持绝对精度
+    raise TypeError(f"Type {type(obj)} is not JSON serializable")
 
 # --- 2. 主 SQL 生成流程 ---
 def build_sql_gen_subgraph(
@@ -224,7 +231,25 @@ def build_sql_gen_subgraph(
 
             # 4. 成功返回
             # 结果转为字符串 (req: sql_result为str)
-            result_as_str = str(final_rows)
+            try:
+                result_as_str = json.dumps(
+                    final_rows, 
+                    default=sql_result_serializer, 
+                    ensure_ascii=False
+                )
+            except Exception as json_err:
+                # 防止序列化失败导致整个流程崩溃
+                return {
+                    "messages": [AIMessage(content=f"SQL结果序列化失败: {json_err}")],
+                    "sql_error": f"JSON Serialization Error: {json_err}",
+                    "sql_result": None
+                }
+            
+            return {
+                "messages": [AIMessage(content=f"SQL 执行成功且获取到结果:\n{result_as_str}{suffix}")],
+                "sql_result": result_as_str,     # 这是一个合法的 JSON 字符串
+                "sql_error": None, 
+            }
             
             return {
                 "messages": [AIMessage(content=f"SQL 执行成功且获取到结果:\n{result_as_str}{suffix}")],

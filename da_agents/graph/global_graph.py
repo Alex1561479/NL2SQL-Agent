@@ -5,7 +5,7 @@ from ..state.state import SqlGlobalState
 from .sql_graph.sql_intent_graph.intent_subgraph import get_intent_analysis
 from .sql_graph.sql_schema_graph.schemalink_subgraph import get_schemalink
 from .sql_graph.sql_gen_graph.sql_gen import sql_gen
-from .sql_graph.sql_visualization_graph.visualization_gen import get_visualization
+from .sql_visualization_graph.visualization_gen import get_visualization
 from .report_graph.report_gen import report_gen_node
 
 

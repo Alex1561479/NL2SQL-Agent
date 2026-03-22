@@ -113,6 +113,7 @@ class CoderAgent(BaseAgent):
             5. **保存图片**: `plt.savefig(r'{target_path}')`。
             6. 不要 `plt.show()`。
             7. 只返回 Python 代码块。
+            8. 图片中Must必须只包含一个图表，不能出现几个图表在一张图片中的情况，且只画一个图片。
             """
 
         res = self.agent.invoke(
@@ -120,6 +121,8 @@ class CoderAgent(BaseAgent):
         )
 
         code = extract_code(res["messages"][-1].content)
+        # 删除生成代码中的 plt.show() 调用
+        code = code.replace("plt.show()", "")
         return {"python_code": code, "image_path": target_path}
 
 
@@ -160,7 +163,9 @@ class DebuggerAgent(BaseAgent):
             3. 输出完整的修复后代码。
             """
 
-        res = self.agent.invoke(prompt)
+        res = self.agent.invoke(
+            input={"messages": [{"role": "user", "content": prompt}]}
+        )
         fixed_code = extract_code(res["messages"][-1].content)
 
         return {
